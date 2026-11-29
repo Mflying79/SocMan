@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import Shell from "@/components/Shell";
 import PostForm from "@/components/PostForm";
-import PublishPanel from "@/components/PublishPanel";
+import PublishPanel, { type PublishRow } from "@/components/PublishPanel";
 import { deletePost } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { hasErrors, validateYouTube } from "@/lib/validation";
+import { platformProblems } from "@/lib/publish";
 import { toLocalInput } from "@/lib/format";
 
 export default async function PostPage({
@@ -23,37 +23,33 @@ export default async function PostPage({
     include: { targets: { include: { socialAccount: true }, orderBy: { updatedAt: "desc" } } },
   });
   if (!post) notFound();
-  const channels = await db.socialAccount.findMany({ where: { userId: user.id, platform: "youtube" } });
-
-  let disabledReason: string | undefined;
-  if (!channels.length) disabledReason = "Connect a YouTube channel on the Accounts page first.";
-  else if (!post.mediaPath) disabledReason = "Attach a video and save before uploading.";
-  else if (hasErrors(validateYouTube(post))) disabledReason = "Fix the errors in the title, description or tags first.";
+  const accounts = await db.socialAccount.findMany({ where: { userId: user.id }, orderBy: [{ platform: "desc" }, { createdAt: "asc" }] });
+  const rows: PublishRow[] = accounts.map((a) => {
+    const t = post.targets.find((x) => x.socialAccountId === a.id);
+    return {
+      accountId: a.id,
+      platform: a.platform as PublishRow["platform"],
+      displayName: a.displayName,
+      problems: t?.status === "published" ? [] : platformProblems(a.platform, post),
+      target: t ? { id: t.id, status: t.status, privacy: t.privacy, error: t.error, externalUrl: t.externalUrl } : null,
+    };
+  });
+  const doneMsg: Record<string, string> = {
+    youtube: "Uploaded to YouTube as a non-public video.",
+    instagram: "Published to Instagram.",
+    x: "Posted to X.",
+  };
 
   return (
     <Shell user={user}>
       <h1>{post.title}</h1>
       {sp.saved && <div className="alert ok">Saved.</div>}
-      {sp.uploaded && <div className="alert ok">Uploaded to YouTube as a non-public video.</div>}
+      {sp.done && doneMsg[sp.done] && <div className="alert ok">{doneMsg[sp.done]}</div>}
+      {sp.queued && <div className="alert ok">Queued. It publishes automatically at the publish time while SocMan is running.</div>}
 
       <div className="card">
         <h2>Publish</h2>
-        <PublishPanel postId={post.id} channels={channels.map((c) => ({ id: c.id, displayName: c.displayName }))} disabledReason={disabledReason} />
-        {post.targets.length > 0 && (
-          <table style={{ marginTop: 14 }}>
-            <thead><tr><th>Account</th><th>Status</th><th>Visibility</th><th>Link</th></tr></thead>
-            <tbody>
-              {post.targets.map((t) => (
-                <tr key={t.id}>
-                  <td>{t.socialAccount.displayName}</td>
-                  <td><span className={`badge ${t.status}`}>{t.status}</span>{t.error && <div className="issues"><span className="error">{t.error}</span></div>}</td>
-                  <td>{t.privacy}{post.scheduledAt && t.status === "uploaded" ? `, goes public ${post.scheduledAt.toLocaleString()}` : ""}</td>
-                  <td>{t.externalUrl ? <a href={t.externalUrl} target="_blank" rel="noreferrer">Open in YouTube Studio</a> : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        <PublishPanel postId={post.id} rows={rows} scheduledLabel={post.scheduledAt && post.scheduledAt > new Date() ? post.scheduledAt.toLocaleString() : null} />
       </div>
 
       <PostForm
@@ -62,6 +58,8 @@ export default async function PostPage({
           id: post.id,
           title: post.title,
           description: post.description,
+          instagramCaption: post.instagramCaption,
+          xText: post.xText,
           tags: post.tags,
           scheduledAt: toLocalInput(post.scheduledAt),
           remindMinutes: post.remindMinutes,

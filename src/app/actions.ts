@@ -5,8 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { createSession, destroySession, hashPassword, requireUser, verifyPassword } from "@/lib/auth";
-import { hasErrors, validateYouTube } from "@/lib/validation";
-import { uploadPostTarget } from "@/lib/youtube";
+import { PLATFORM_NAME, platformProblems, publishTarget } from "@/lib/publish";
 
 export type FormState = { error?: string } | undefined;
 
@@ -49,6 +48,8 @@ const postSchema = z.object({
   mediaPath: z.string().optional(),
   mediaName: z.string().optional(),
   mediaSize: z.coerce.number().int().optional(),
+  instagramCaption: z.string().max(5000).default(""),
+  xText: z.string().max(2000).default(""),
   remindMinutes: z.string().optional(),
 });
 
@@ -63,6 +64,8 @@ export async function savePost(_: FormState, form: FormData): Promise<FormState>
   if (remindMinutes != null && !Number.isInteger(remindMinutes)) return { error: "That reminder time isn't valid." };
   const data = {
     remindMinutes,
+    instagramCaption: d.instagramCaption,
+    xText: d.xText,
     title: d.title,
     description: d.description,
     tags: d.tags,
@@ -93,32 +96,61 @@ export async function deletePost(form: FormData) {
   redirect("/posts");
 }
 
-export async function publishToYouTube(_: FormState, form: FormData): Promise<FormState> {
-  const user = await requireUser();
+async function loadForPublish(userId: string, form: FormData) {
   const postId = String(form.get("postId"));
   const accountId = String(form.get("accountId"));
-  const privacy = form.get("privacy") === "unlisted" ? "unlisted" : "private";
+  const post = await db.post.findFirst({ where: { id: postId, userId } });
+  const account = await db.socialAccount.findFirst({ where: { id: accountId, userId } });
+  return { post, account };
+}
 
-  const post = await db.post.findFirst({ where: { id: postId, userId: user.id } });
-  const account = await db.socialAccount.findFirst({ where: { id: accountId, userId: user.id, platform: "youtube" } });
-  if (!post || !account) return { error: "Post or channel not found." };
-  if (!post.mediaPath) return { error: "Attach a video before uploading to YouTube." };
-  const issues = validateYouTube(post);
-  if (hasErrors(issues)) return { error: issues.filter((i) => i.level === "error").map((i) => i.message).join(" ") };
+/** Uploads (YouTube, never public) or publishes (Instagram, X) right now. */
+export async function publishNow(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const { post, account } = await loadForPublish(user.id, form);
+  if (!post || !account) return { error: "Post or account not found." };
+  const problems = platformProblems(account.platform, post);
+  if (problems.length) return { error: problems.join(" ") };
+  const privacy = account.platform === "youtube" ? (form.get("privacy") === "unlisted" ? "unlisted" : "private") : "public";
 
   const target = await db.postTarget.upsert({
-    where: { postId_socialAccountId: { postId, socialAccountId: accountId } },
-    create: { postId, socialAccountId: accountId, privacy },
+    where: { postId_socialAccountId: { postId: post.id, socialAccountId: account.id } },
+    create: { postId: post.id, socialAccountId: account.id, privacy },
     update: { privacy, status: "pending", error: null },
   });
   try {
-    await uploadPostTarget(target.id);
+    await publishTarget(target.id);
   } catch (err) {
-    revalidatePath(`/posts/${postId}`);
-    return { error: `Upload failed: ${err instanceof Error ? err.message : String(err)}` };
+    revalidatePath(`/posts/${post.id}`);
+    return { error: `${PLATFORM_NAME[account.platform]} failed: ${err instanceof Error ? err.message : String(err)}` };
   }
-  revalidatePath(`/posts/${postId}`);
-  redirect(`/posts/${postId}?uploaded=1`);
+  revalidatePath(`/posts/${post.id}`);
+  redirect(`/posts/${post.id}?done=${account.platform}`);
+}
+
+/** Queues an Instagram or X post to publish automatically at the post's time. */
+export async function queueTarget(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const { post, account } = await loadForPublish(user.id, form);
+  if (!post || !account) return { error: "Post or account not found." };
+  if (account.platform === "youtube") return { error: "YouTube schedules itself: upload now and it goes public at the publish time." };
+  if (!post.scheduledAt || post.scheduledAt <= new Date()) return { error: "Set a publish time in the future and save the post first." };
+  const problems = platformProblems(account.platform, post);
+  if (problems.length) return { error: problems.join(" ") };
+  await db.postTarget.upsert({
+    where: { postId_socialAccountId: { postId: post.id, socialAccountId: account.id } },
+    create: { postId: post.id, socialAccountId: account.id, privacy: "public", status: "queued" },
+    update: { status: "queued", error: null },
+  });
+  revalidatePath(`/posts/${post.id}`);
+  redirect(`/posts/${post.id}?queued=${account.platform}`);
+}
+
+export async function unqueueTarget(form: FormData) {
+  const user = await requireUser();
+  const id = String(form.get("targetId"));
+  await db.postTarget.deleteMany({ where: { id, status: "queued", post: { userId: user.id } } });
+  revalidatePath("/posts");
 }
 
 export async function disconnectAccount(form: FormData) {

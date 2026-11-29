@@ -114,3 +114,12 @@ label.check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
   .cal-item .cal-time { display: none; }
   .cal-add { display: none; }
 }
+
+/* Per-platform text */
+.platforms { margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.platform-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.platform-row:last-child { border-bottom: 0; }
+.platform-row .who { flex: 1; min-width: 160px; }
+.platform-row .who .muted { font-size: 13px; }
+.badge.queued { color: var(--accent); border-color: var(--accent); }
+.badge.published { color: var(--ok); border-color: var(--ok); }

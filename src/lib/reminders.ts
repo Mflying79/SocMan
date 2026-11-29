@@ -44,11 +44,12 @@ export async function runReminders(now = new Date()) {
     const claimed = await db.post.updateMany({ where: { id: post.id, reminderSentAt: null }, data: { reminderSentAt: now } });
     if (claimed.count === 0) continue;
 
-    const uploaded = post.targets.filter((t) => t.status === "uploaded");
     const when = post.scheduledAt!.toLocaleString();
-    const status = uploaded.length
-      ? `Uploaded to ${uploaded.map((t) => t.socialAccount.displayName).join(", ")}. YouTube will make it public at ${when}.`
-      : `It hasn't been uploaded to any account yet. Upload it before ${when}.`;
+    const ready = post.targets.filter((t) => t.status === "uploaded" || t.status === "queued");
+    const status = ready.length
+      ? `Ready on ${ready.map((t) => `${t.socialAccount.displayName} (${t.status === "queued" ? "publishes automatically" : "uploaded, YouTube publishes it"})`).join(", ")} at ${when}.` +
+        (post.targets.some((t) => t.status === "failed") ? " One upload failed; check the post." : "")
+      : `It isn't uploaded or queued on any account yet. Set it up before ${when}.`;
     const title = `"${post.title}" goes live in ${untilText(post.scheduledAt!, now)}`;
     await db.notification.create({ data: { userId: post.userId, postId: post.id, kind: "reminder", title, body: status } });
     if (post.user.emailReminders) {

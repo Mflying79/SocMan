@@ -36,3 +36,35 @@ describe("parseTags", () => {
     expect(parseTags(" chess, ,tricks ,")).toEqual(["chess", "tricks"]);
   });
 });
+
+import { instagramCaption, validateInstagram, validateX, xText, xWeightedLength } from "@/lib/validation";
+
+describe("Instagram rules", () => {
+  it("builds a caption from title and description when empty", () => {
+    expect(instagramCaption({ title: "Trap", description: "Learn it.", instagramCaption: "" })).toBe("Trap\n\nLearn it.");
+    expect(instagramCaption({ title: "Trap", description: "x", instagramCaption: "Custom" })).toBe("Custom");
+  });
+  it("limits length, hashtags and mentions", () => {
+    expect(hasErrors(validateInstagram("a".repeat(2201)))).toBe(true);
+    expect(hasErrors(validateInstagram(Array.from({ length: 31 }, (_, i) => `#tag${i}`).join(" ")))).toBe(true);
+    expect(hasErrors(validateInstagram(Array.from({ length: 30 }, (_, i) => `#tag${i}`).join(" ")))).toBe(false);
+    expect(hasErrors(validateInstagram(Array.from({ length: 21 }, (_, i) => `@user${i}`).join(" ")))).toBe(true);
+  });
+});
+
+describe("X rules", () => {
+  it("falls back to the title", () => {
+    expect(xText({ title: " Trap ", xText: "" })).toBe("Trap");
+  });
+  it("weights URLs and wide characters", () => {
+    expect(xWeightedLength("hello")).toBe(5);
+    expect(xWeightedLength("see https://example.com/a-very-long-path-that-is-long")).toBe(4 + 23);
+    expect(xWeightedLength("♟")).toBe(2);
+    expect(xWeightedLength("😀")).toBe(2);
+  });
+  it("rejects empty and over-long posts", () => {
+    expect(hasErrors(validateX(""))).toBe(true);
+    expect(hasErrors(validateX("a".repeat(280)))).toBe(false);
+    expect(hasErrors(validateX("a".repeat(281)))).toBe(true);
+  });
+});
