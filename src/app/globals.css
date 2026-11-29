@@ -1,0 +1,77 @@
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --text: #1c2430;
+  --muted: #5d6878;
+  --border: #dde2e8;
+  --accent: #3b5bdb;
+  --accent-text: #ffffff;
+  --danger: #c92a2a;
+  --warn: #b35c00;
+  --ok: #2b8a3e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161c;
+    --panel: #1b212a;
+    --text: #e6eaf0;
+    --muted: #9aa5b4;
+    --border: #2c3440;
+    --accent: #7b93f5;
+    --accent-text: #0d1117;
+    --danger: #ff6b6b;
+    --warn: #ffa94d;
+    --ok: #69db7c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--accent); }
+.shell { display: grid; grid-template-columns: 210px 1fr; min-height: 100vh; }
+.side { background: var(--panel); border-right: 1px solid var(--border); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
+.side .brand { font-weight: 700; font-size: 18px; margin: 0 8px 16px; }
+.side a { color: var(--text); text-decoration: none; padding: 8px 10px; border-radius: 8px; }
+.side a:hover { background: var(--bg); }
+.side .spacer { flex: 1; }
+.side .who { color: var(--muted); font-size: 13px; padding: 0 10px 8px; overflow-wrap: anywhere; }
+main { padding: 28px 32px; max-width: 1000px; width: 100%; }
+h1 { font-size: 24px; margin: 0 0 20px; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.stat .n { font-size: 28px; font-weight: 700; }
+.stat .l { color: var(--muted); font-size: 13px; }
+.muted { color: var(--muted); }
+label { display: block; font-weight: 600; margin: 14px 0 6px; }
+input[type=text], input[type=email], input[type=password], input[type=datetime-local], textarea, select {
+  width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit;
+}
+textarea { min-height: 160px; resize: vertical; }
+.btn { display: inline-block; border: 0; border-radius: 8px; padding: 9px 16px; background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
+.btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 13px; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); }
+.badge.uploaded { color: var(--ok); border-color: var(--ok); }
+.badge.failed { color: var(--danger); border-color: var(--danger); }
+.badge.uploading, .badge.pending { color: var(--warn); border-color: var(--warn); }
+.issues { list-style: none; padding: 0; margin: 6px 0 0; font-size: 13px; }
+.issues .error { color: var(--danger); }
+.issues .warning { color: var(--warn); }
+.counter { font-size: 12px; color: var(--muted); float: right; font-weight: 400; }
+.alert { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 16px; }
+.alert.error { border-color: var(--danger); color: var(--danger); }
+.alert.ok { border-color: var(--ok); color: var(--ok); }
+.auth { max-width: 380px; margin: 10vh auto; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; }
+@media (max-width: 720px) {
+  .shell { grid-template-columns: 1fr; }
+  .side { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--border); }
+  .side .spacer { display: none; }
+  main { padding: 20px 16px; }
+}

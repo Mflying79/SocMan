@@ -1,0 +1,76 @@
+# SocMan
+
+A social media manager you run on your own computer. Plan posts, check titles and
+descriptions before they go out, and upload to your accounts automatically.
+
+**Status:** step 1 of 4. YouTube uploads work today; Instagram, X, grammar checks,
+reminders and analytics are coming next.
+
+| Step | What it adds | Status |
+| --- | --- | --- |
+| 1 | Sign-in, post library, YouTube connection, uploads as Private/Unlisted | Done |
+| 2 | Grammar and spelling checks, content calendar, reminders | Next |
+| 3 | Instagram and X publishing | Planned |
+| 4 | Analytics dashboard across all accounts | Planned |
+
+## Run it
+
+You need [Node.js 20 or newer](https://nodejs.org).
+
+```bash
+git clone https://github.com/Mflying79/SocMan.git
+cd SocMan
+cp .env.example .env          # then fill in APP_SECRET (see the comment in the file)
+npm run setup                 # installs packages and creates the local database
+npm run dev                   # open http://localhost:3000
+```
+
+Create an account on the sign-up page. Each account has its own posts and
+connected channels, so you can later manage other people's accounts too.
+
+## Connect YouTube
+
+SocMan talks to YouTube with your own Google Cloud project. This is free.
+
+1. Go to <https://console.cloud.google.com/>, create a project (e.g. "SocMan").
+2. **APIs & Services → Library**: enable **YouTube Data API v3**.
+3. **APIs & Services → OAuth consent screen** (Google Auth Platform): choose
+   **External**, fill in the app name and your email, and add yourself under
+   **Test users**.
+4. **Credentials → Create credentials → OAuth client ID**, type **Web application**.
+   Add the authorized redirect URI `http://localhost:3000/api/oauth/youtube/callback`.
+5. Copy the client ID and secret into `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
+   in `.env`, then restart `npm run dev`.
+6. In SocMan open **Accounts → Connect YouTube** and pick your channel.
+
+Things to know:
+
+- Videos are always uploaded as **Private** (or **Unlisted** if you choose). SocMan
+  never makes a video public itself. Setting a publish time asks YouTube to make it
+  public at that time.
+- Google locks videos uploaded through an **unaudited** API project to Private. That
+  suits drafts, but scheduled publishing needs the project to pass Google's
+  [API audit](https://support.google.com/youtube/contact/yt_api_form) or you to
+  publish from YouTube Studio. Each upload costs about 1,600 of the default
+  10,000 daily quota units, so about 6 uploads a day.
+- While the consent screen is in "Testing", Google expires the connection after 7
+  days; reconnect from the Accounts page.
+
+## Project layout
+
+```
+prisma/schema.prisma      users, sessions, connected accounts, posts, per-platform targets
+src/app/                  pages (dashboard, posts, accounts, sign-in) and API routes
+src/app/actions.ts        server actions for forms
+src/lib/youtube.ts        OAuth and video upload
+src/lib/validation.ts     platform limits for titles, descriptions, tags
+src/lib/crypto.ts         AES-256-GCM encryption for stored tokens
+storage/uploads/          video files you attach (not committed)
+```
+
+## Scripts
+
+- `npm run dev` start locally
+- `npm test` unit tests
+- `npm run lint` type check
+- `npm run db:migrate` create a migration after changing the schema
