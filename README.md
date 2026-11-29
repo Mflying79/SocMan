@@ -3,14 +3,14 @@
 A social media manager you run on your own computer. Plan posts, check titles and
 descriptions before they go out, and upload to your accounts automatically.
 
-**Status:** step 1 of 4. YouTube uploads work today; Instagram, X, grammar checks,
-reminders and analytics are coming next.
+**Status:** step 2 of 4. YouTube uploads, writing checks, the calendar and reminders
+work today; Instagram, X and analytics are coming next.
 
 | Step | What it adds | Status |
 | --- | --- | --- |
 | 1 | Sign-in, post library, YouTube connection, uploads as Private/Unlisted | Done |
-| 2 | Grammar and spelling checks, content calendar, reminders | Next |
-| 3 | Instagram and X publishing | Planned |
+| 2 | Grammar and spelling checks, content calendar, reminders | Done |
+| 3 | Instagram and X publishing | Next |
 | 4 | Analytics dashboard across all accounts | Planned |
 
 ## Run it
@@ -56,6 +56,30 @@ Things to know:
 - While the consent screen is in "Testing", Google expires the connection after 7
   days; reconnect from the Accounts page.
 
+## Writing checks
+
+Titles and descriptions are checked for spelling, grammar and style two seconds after
+you stop typing. Click a suggestion to apply it, or **Add to dictionary** for chess
+terms and names (you can edit the list under **Settings**).
+
+Full checks use the free public [LanguageTool](https://languagetool.org) API, which
+means the text is sent to languagetool.org and is limited to about 20 checks a
+minute. To keep text on your machine, run LanguageTool yourself
+(`docker run -p 8010:8010 erikvl87/languagetool`) and set
+`LANGUAGETOOL_URL="http://localhost:8010/v2"`. If the service can't be reached,
+SocMan still runs its built-in checks (repeated words, extra spaces, capitals,
+punctuation).
+
+## Calendar and reminders
+
+**Calendar** shows scheduled posts by month, coloured by upload status. Click **+**
+on a day to plan a post for it.
+
+Reminders go out before each scheduled post (1 hour by default; change it per post
+or under **Settings**). They show in **Notifications**, as browser pop-ups once you
+turn on **Browser alerts** in Settings, and by email if you add SMTP settings to
+`.env`. SocMan has to be running for reminders to be sent.
+
 ## Project layout
 
 ```
@@ -64,6 +88,8 @@ src/app/                  pages (dashboard, posts, accounts, sign-in) and API ro
 src/app/actions.ts        server actions for forms
 src/lib/youtube.ts        OAuth and video upload
 src/lib/validation.ts     platform limits for titles, descriptions, tags
+src/lib/grammar.ts        spelling and grammar checks (LanguageTool + built-in rules)
+src/lib/reminders.ts      finds due reminders; src/instrumentation.ts runs them every minute
 src/lib/crypto.ts         AES-256-GCM encryption for stored tokens
 storage/uploads/          video files you attach (not committed)
 ```

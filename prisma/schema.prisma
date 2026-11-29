@@ -10,14 +10,20 @@ datasource db {
 // A person who signs in. Everything else is scoped to a user, so the app
 // can later manage several people's accounts or be offered to others.
 model User {
-  id           String          @id @default(cuid())
-  email        String          @unique
-  name         String?
-  passwordHash String
-  createdAt    DateTime        @default(now())
-  sessions     Session[]
-  accounts     SocialAccount[]
-  posts        Post[]
+  id                  String          @id @default(cuid())
+  email               String          @unique
+  name                String?
+  passwordHash        String
+  createdAt           DateTime        @default(now())
+  // Words the grammar checker should accept, one per line (e.g. "Ruy Lopez").
+  ignoredWords        String          @default("")
+  // Minutes before a post's publish time to send a reminder.
+  reminderLeadMinutes Int             @default(60)
+  emailReminders      Boolean         @default(false)
+  sessions            Session[]
+  accounts            SocialAccount[]
+  posts               Post[]
+  notifications       Notification[]
 }
 
 model Session {
@@ -31,37 +37,41 @@ model Session {
 
 // A connected platform account, e.g. one YouTube channel.
 model SocialAccount {
-  id            String       @id @default(cuid())
-  userId        String
-  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  platform      String // "youtube" | "instagram" | "x"
-  externalId    String // channel id / account id on the platform
-  displayName   String
-  avatarUrl     String?
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform    String // "youtube" | "instagram" | "x"
+  externalId  String // channel id / account id on the platform
+  displayName String
+  avatarUrl   String?
   // OAuth tokens, encrypted with APP_SECRET (AES-256-GCM).
-  tokensEnc     String
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  targets       PostTarget[]
+  tokensEnc   String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  targets     PostTarget[]
 
   @@unique([userId, platform, externalId])
 }
 
 // A piece of content: title, description, tags and an optional video file.
 model Post {
-  id          String       @id @default(cuid())
-  userId      String
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title       String
-  description String       @default("")
-  tags        String       @default("") // comma separated
-  mediaPath   String? // file name inside storage/uploads
-  mediaName   String? // original file name
-  mediaSize   Int?
-  scheduledAt DateTime?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  targets     PostTarget[]
+  id             String         @id @default(cuid())
+  userId         String
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title          String
+  description    String         @default("")
+  tags           String         @default("") // comma separated
+  mediaPath      String? // file name inside storage/uploads
+  mediaName      String? // original file name
+  mediaSize      Int?
+  scheduledAt    DateTime?
+  // Overrides the user's default reminder lead time; null uses the default.
+  remindMinutes  Int?
+  reminderSentAt DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  targets        PostTarget[]
+  notifications  Notification[]
 }
 
 // One post going to one account. Tracks publish status per platform.
@@ -81,4 +91,20 @@ model PostTarget {
   updatedAt       DateTime      @updatedAt
 
   @@unique([postId, socialAccountId])
+}
+
+// In-app notifications, e.g. "your post goes live in an hour".
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postId    String?
+  post      Post?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  kind      String // "reminder"
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
 }
