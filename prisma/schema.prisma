@@ -55,23 +55,26 @@ model SocialAccount {
 
 // A piece of content: title, description, tags and an optional video file.
 model Post {
-  id             String         @id @default(cuid())
-  userId         String
-  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  title          String
-  description    String         @default("")
-  tags           String         @default("") // comma separated
-  mediaPath      String? // file name inside storage/uploads
-  mediaName      String? // original file name
-  mediaSize      Int?
-  scheduledAt    DateTime?
+  id               String         @id @default(cuid())
+  userId           String
+  user             User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title            String
+  description      String         @default("")
+  tags             String         @default("") // comma separated
+  // Per-platform text. Empty means "build it from the title and description".
+  instagramCaption String         @default("")
+  xText            String         @default("")
+  mediaPath        String? // file name inside storage/uploads
+  mediaName        String? // original file name
+  mediaSize        Int?
+  scheduledAt      DateTime?
   // Overrides the user's default reminder lead time; null uses the default.
-  remindMinutes  Int?
-  reminderSentAt DateTime?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  targets        PostTarget[]
-  notifications  Notification[]
+  remindMinutes    Int?
+  reminderSentAt   DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  targets          PostTarget[]
+  notifications    Notification[]
 }
 
 // One post going to one account. Tracks publish status per platform.
@@ -81,7 +84,8 @@ model PostTarget {
   post            Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
   socialAccountId String
   socialAccount   SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
-  status          String        @default("pending") // pending | uploading | uploaded | failed
+  // pending | queued (publish at scheduledAt) | uploading | uploaded (YouTube, non-public) | published | failed
+  status          String        @default("pending")
   privacy         String        @default("private") // private | unlisted | public
   externalId      String?
   externalUrl     String?

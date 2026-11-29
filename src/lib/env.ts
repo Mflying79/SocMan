@@ -13,3 +13,11 @@ export function appSecret(): string {
 export function googleConfigured(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
+
+export function instagramConfigured(): boolean {
+  return Boolean(process.env.INSTAGRAM_APP_ID && process.env.INSTAGRAM_APP_SECRET);
+}
+
+export function xConfigured(): boolean {
+  return Boolean(process.env.X_CLIENT_ID && process.env.X_CLIENT_SECRET);
+}

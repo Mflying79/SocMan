@@ -12,7 +12,7 @@ export default async function NewPost({ searchParams }: { searchParams: Promise<
       <h1>New post</h1>
       <PostForm
         defaultLead={user.reminderLeadMinutes}
-        initial={{ title: "", description: "", tags: "", scheduledAt, remindMinutes: null, mediaPath: "", mediaName: "", mediaSize: null }}
+        initial={{ title: "", description: "", instagramCaption: "", xText: "", tags: "", scheduledAt, remindMinutes: null, mediaPath: "", mediaName: "", mediaSize: null }}
       />
     </Shell>
   );

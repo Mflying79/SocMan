@@ -24,5 +24,5 @@ export async function GET(req: NextRequest) {
     const detail = err instanceof Error ? err.message : "";
     return back(`error=failed&detail=${encodeURIComponent(detail.slice(0, 200))}`);
   }
-  return back("connected=1");
+  return back("connected=youtube");
 }

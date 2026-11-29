@@ -49,3 +49,58 @@ export function validateYouTube(input: { title: string; description: string; tag
 export function hasErrors(issues: Issue[]) {
   return issues.some((i) => i.level === "error");
 }
+
+// ---- Instagram ----
+
+export const INSTAGRAM_LIMITS = { captionMax: 2200, hashtagsMax: 30, mentionsMax: 20 };
+
+export function instagramCaption(post: { title: string; description: string; instagramCaption?: string }) {
+  if (post.instagramCaption?.trim()) return post.instagramCaption.trim();
+  return [post.title.trim(), post.description.trim()].filter(Boolean).join("\n\n");
+}
+
+export function validateInstagram(caption: string): Issue[] {
+  const issues: Issue[] = [];
+  if (caption.length > INSTAGRAM_LIMITS.captionMax)
+    issues.push({ field: "description", level: "error", message: `Instagram caption is ${caption.length} characters; Instagram allows ${INSTAGRAM_LIMITS.captionMax}.` });
+  const hashtags = caption.match(/(^|\s)#[\p{L}\p{N}_]+/gu)?.length ?? 0;
+  if (hashtags > INSTAGRAM_LIMITS.hashtagsMax)
+    issues.push({ field: "description", level: "error", message: `Instagram caption has ${hashtags} hashtags; Instagram allows ${INSTAGRAM_LIMITS.hashtagsMax}.` });
+  const mentions = caption.match(/(^|\s)@[\w.]+/g)?.length ?? 0;
+  if (mentions > INSTAGRAM_LIMITS.mentionsMax)
+    issues.push({ field: "description", level: "error", message: `Instagram caption has ${mentions} @mentions; Instagram allows ${INSTAGRAM_LIMITS.mentionsMax}.` });
+  return issues;
+}
+
+// ---- X ----
+
+export const X_LIMITS = { textMax: 280, urlWeight: 23 };
+
+export function xText(post: { title: string; xText?: string }) {
+  return post.xText?.trim() || post.title.trim();
+}
+
+/**
+ * X's weighted length: URLs count as 23, most CJK characters and emoji as 2,
+ * everything else as 1. Close to twitter-text for typical posts.
+ */
+export function xWeightedLength(text: string) {
+  const withoutUrls = text.replace(/https?:\/\/\S+/g, "");
+  const urls = (text.match(/https?:\/\/\S+/g) || []).length;
+  let n = urls * X_LIMITS.urlWeight;
+  for (const ch of withoutUrls) {
+    const cp = ch.codePointAt(0)!;
+    const light = cp <= 0x10ff || (cp >= 0x2000 && cp <= 0x200d) || (cp >= 0x2010 && cp <= 0x201f) || (cp >= 0x2032 && cp <= 0x2037);
+    n += light ? 1 : 2;
+  }
+  return n;
+}
+
+export function validateX(text: string): Issue[] {
+  const issues: Issue[] = [];
+  if (!text.trim()) issues.push({ field: "title", level: "error", message: "X post text is empty." });
+  const len = xWeightedLength(text);
+  if (len > X_LIMITS.textMax)
+    issues.push({ field: "title", level: "error", message: `X post is ${len} characters; X allows ${X_LIMITS.textMax}.` });
+  return issues;
+}
