@@ -1,0 +1,84 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// A person who signs in. Everything else is scoped to a user, so the app
+// can later manage several people's accounts or be offered to others.
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  name         String?
+  passwordHash String
+  createdAt    DateTime        @default(now())
+  sessions     Session[]
+  accounts     SocialAccount[]
+  posts        Post[]
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+// A connected platform account, e.g. one YouTube channel.
+model SocialAccount {
+  id            String       @id @default(cuid())
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform      String // "youtube" | "instagram" | "x"
+  externalId    String // channel id / account id on the platform
+  displayName   String
+  avatarUrl     String?
+  // OAuth tokens, encrypted with APP_SECRET (AES-256-GCM).
+  tokensEnc     String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  targets       PostTarget[]
+
+  @@unique([userId, platform, externalId])
+}
+
+// A piece of content: title, description, tags and an optional video file.
+model Post {
+  id          String       @id @default(cuid())
+  userId      String
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  description String       @default("")
+  tags        String       @default("") // comma separated
+  mediaPath   String? // file name inside storage/uploads
+  mediaName   String? // original file name
+  mediaSize   Int?
+  scheduledAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  targets     PostTarget[]
+}
+
+// One post going to one account. Tracks publish status per platform.
+model PostTarget {
+  id              String        @id @default(cuid())
+  postId          String
+  post            Post          @relation(fields: [postId], references: [id], onDelete: Cascade)
+  socialAccountId String
+  socialAccount   SocialAccount @relation(fields: [socialAccountId], references: [id], onDelete: Cascade)
+  status          String        @default("pending") // pending | uploading | uploaded | failed
+  privacy         String        @default("private") // private | unlisted | public
+  externalId      String?
+  externalUrl     String?
+  error           String?
+  publishedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([postId, socialAccountId])
+}
