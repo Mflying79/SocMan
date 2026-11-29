@@ -6,12 +6,7 @@ import { deletePost } from "@/app/actions";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { hasErrors, validateYouTube } from "@/lib/validation";
-
-function toLocalInput(d: Date | null) {
-  if (!d) return "";
-  const off = d.getTimezoneOffset() * 60000;
-  return new Date(d.getTime() - off).toISOString().slice(0, 16);
-}
+import { toLocalInput } from "@/lib/format";
 
 export default async function PostPage({
   params,
@@ -62,12 +57,14 @@ export default async function PostPage({
       </div>
 
       <PostForm
+        defaultLead={user.reminderLeadMinutes}
         initial={{
           id: post.id,
           title: post.title,
           description: post.description,
           tags: post.tags,
           scheduledAt: toLocalInput(post.scheduledAt),
+          remindMinutes: post.remindMinutes,
           mediaPath: post.mediaPath ?? "",
           mediaName: post.mediaName ?? "",
           mediaSize: post.mediaSize,
